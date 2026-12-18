@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "files": {
+    ".isk/topology.yml": {
+      "sha256": "62b3c9749f63f975573cdf9da89a4149f331d083ec84a24701331ee0ffb7b335"
+    },
+    "contracts/billing.v1.openapi.yaml": {
+      "sha256": "d063ebaa8dd5a4d25208be3689c07899e1a2e17c7c48426e29f3a271d3a6c9bf"
+    },
+    "services/billing/tests/specs/bil-inv-01-idempotency.test.mjs": {
+      "sha256": "4370df06132c3f57f56ecd1e5a5c82661a68f93e4dcb93b9bae8f9ab4e6ca3e6"
+    },
+    "services/orders/tests/specs/ord-inv-01-non-negative.test.mjs": {
+      "sha256": "36f98ca042aa898ea8c17a10cf8037dd5c8b2f576e502740db54702c357bb0db"
+    }
+  }
+}

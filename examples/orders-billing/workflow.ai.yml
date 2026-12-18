@@ -1,0 +1,66 @@
+version: "1.0"
+name: "isk-orders-delta"
+
+artifacts:
+  delta: "changes/active/048-partial-refunds/delta.md"
+  digest: "services/orders/DIGEST.md"
+  contract: "contracts/billing.v1.openapi.yaml"
+
+roles:
+  architect:
+    runner: "claude-code"
+  reviewer:
+    runner: "antigravity"
+  implementer:
+    runner: "claude-code"
+
+steps:
+  - id: "check_spec"
+    runner: "shell"
+    commands:
+      - "node ../../scripts/check-specs.mjs . --verify-ratchet"
+
+  - id: "review_delta"
+    depends_on: ["check_spec"]
+    role: "reviewer"
+    consensus_with: ["architect"]
+    decision_type: "consensus"
+    arbiter: "human"
+    permissions:
+      level: "read"
+    input_artifacts:
+      - "${{ artifacts.digest }}"
+      - "${{ artifacts.delta }}"
+      - "${{ artifacts.contract }}"
+    goal: >-
+      Cross-examine ${{ artifacts.delta }} against ${{ artifacts.digest }} and ${{ artifacts.contract }} only.
+      Do not read services/billing/** or archived changes. Begin with AGREEMENT: or CRITIQUE: under 250 words.
+
+  - id: "implement_orders"
+    depends_on: ["review_delta"]
+    role: "implementer"
+    isolation: "git_worktree"
+    permissions:
+      level: "edit"
+      fs:
+        write:
+          - "services/orders/src/**"
+          - "services/orders/tests/specs/ord-048-*.test.mjs"
+    input_artifacts:
+      - "${{ artifacts.digest }}"
+      - "${{ artifacts.delta }}"
+      - "${{ artifacts.contract }}"
+    goal: >-
+      Write the requirement test services/orders/tests/specs/ord-048-ac01-partial-line-refund.test.mjs and
+      implement AC-01 inside services/orders/src/** without modifying any existing locked test or contract.
+
+  - id: "verify_ratchet_and_tests"
+    depends_on: ["implement_orders"]
+    runner: "shell"
+    commands:
+      - "node ../../scripts/check-specs.mjs . --verify-ratchet"
+      - "node --test services/orders/tests/specs/*.test.mjs"
+    on_failure:
+      action: "retry_step"
+      target: "implement_orders"
+      max_retries: 2

@@ -1,0 +1,24 @@
+openapi: "3.1.0"
+info:
+  title: "Billing Service Wire Contract"
+  version: "1.2.0"
+paths:
+  /v1/refunds:
+    post:
+      operationId: "createRefund"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: ["chargeId", "amountCents", "idempotencyKey"]
+              properties:
+                chargeId: { type: string }
+                amountCents: { type: integer, minimum: 1 }
+                idempotencyKey: { type: string }
+      responses:
+        "201":
+          description: "Refund accepted"
+        "422":
+          description: "Refund exceeds remaining captured amount"

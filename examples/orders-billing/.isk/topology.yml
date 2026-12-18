@@ -1,0 +1,44 @@
+version: "1.0"
+contracts_owner: "architect"
+global_frozen:
+  - ".isk/topology.yml"
+  - "contracts/billing.v1.openapi.yaml"
+
+services:
+  orders:
+    root: "services/orders"
+    language: "typescript"
+    test_cmd: ["node", "--test", "tests/specs/*.test.mjs"]
+    frozen:
+      - "tests/specs/**"
+    layers:
+      domain:
+        path: "src/domain/**"
+        may_import: ["src/domain/**"]
+      application:
+        path: "src/application/**"
+        may_import: ["src/domain/**", "src/application/**"]
+      infra:
+        path: "src/infra/**"
+        may_import: ["src/**", "pkg:*"]
+    provides:
+      - path: "contracts/order-events.v1.schema.json"
+    consumes:
+      - path: "contracts/billing.v1.openapi.yaml"
+
+  billing:
+    root: "services/billing"
+    language: "typescript"
+    test_cmd: ["node", "--test", "tests/specs/*.test.mjs"]
+    frozen:
+      - "tests/specs/**"
+    layers:
+      domain:
+        path: "src/domain/**"
+        may_import: ["src/domain/**"]
+      infra:
+        path: "src/infra/**"
+        may_import: ["src/**", "pkg:*"]
+    provides:
+      - path: "contracts/billing.v1.openapi.yaml"
+    consumes: []

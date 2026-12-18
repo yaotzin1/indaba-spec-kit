@@ -1,0 +1,66 @@
+# Indaba Spec Kit
+
+**Indaba Spec Kit** is an open, package-free specification standard and reference toolkit for AI-assisted software engineering. It keeps agent context small ($O(1\text{ service})$), prevents AI coding agents from silently erasing earlier features across hundreds of iterations, and enforces clean microservice and layer boundaries across any programming language.
+
+You do not need to install an npm or Python package to adopt Indaba Spec Kit. Every artifact is plain Markdown, YAML, or JSON that travels inside your Git repository, checked by a zero-dependency Node 22 script ([`scripts/check-specs.mjs`](scripts/check-specs.mjs)) and usable with any coding agent (`claude-code`, `antigravity`, `codex`, `cursor`, `opencode`, or API models)—while pairing natively with the [Indaba](https://github.com/yaotzin1/indaba) orchestration engine.
+
+---
+
+## Why Another Spec Mechanism?
+
+Existing 2025–2026 specification tools each solve one problem while breaking down on large, iterative, or multi-service systems (see [`docs/comparison.md`](docs/comparison.md) for the full analysis):
+
+- **GitHub Spec Kit** duplicates prose across a six-document waterfall (`constitution` → `specify` → `plan` → `tasks` → `implement`), leaves numbered feature folders to rot after first delivery, spends LLM tokens checking IDs (`speckit-analyze`), and cannot stop an agent under retry pressure from weakening old tests.
+- **OpenSpec** keeps single-repository deltas lightweight, although it assumes one repository root, provides no microservice wire-contract boundaries or architectural layer checks, and has no cryptographic ratchet linking specifications to immutable regression tests.
+- **BMAD-METHOD** burns tens of thousands of tokens per run passing full PRDs and architecture documents across role agents.
+- **AWS Kiro** locks specifications inside one proprietary IDE rather than running headlessly across heterogeneous CLIs and CI gates.
+- **Tessl and Anthropic Rattle** either regenerate source from Markdown (unworkable for hand-tuned brownfield systems) or require rewriting software in an experimental proof language.
+- **Agent Memory Banks** let coding agents rewrite their own "truth" files, accumulating stale context noise and opening indirect prompt-injection vectors.
+
+---
+
+## Four Core Ideas
+
+1. **Funnel Context Down (`< 4 KB` Task Packets, `< 1 KB` Digests):** Discovery notes and rejected alternatives stay on disk for humans. Coding and testing agents receive a compiled packet (`<= 4,096` UTF-8 bytes) holding only the local service boundary card, touched wire-contract operations, path-matched invariants, and one task's acceptance criteria.
+2. **Size the Spec to the Change (`bugfix`, `delta`, `contract`, `feature`):** A five-line bug fix writes one 400-byte `bugfix.md` paired with a `fails-first` test gate instead of seven padded Markdown files.
+3. **Ratchet Past Features at Zero Prompt Tokens (`.isk/ratchet.lock.json`):** Every shipped requirement maps to its own test file (`tests/specs/<REQ-ID>.test.*`). Existing requirement tests, test runner configs, fixtures, snapshots, and gate scripts are locked by SHA-256 hash: agents may add new test files, while editing or deleting a locked file fails immediately unless an operator explicitly approves a `SUPERSEDES` waiver. Past features cost **zero prompt tokens** until an agent breaks one.
+4. **Enforce Microservice & Clean-Architecture Topology (`.isk/topology.yml`):** Services declare internal layers (`domain` → `app` → `infra`), owned paths, and explicit wire contracts (`OpenAPI`, `Protobuf`, `AsyncAPI`, `JSON Schema`), working in a monorepo first and extending cleanly to multi-repository pinned contract snapshots.
+
+---
+
+## Repository Contents
+
+| Path | Purpose |
+| :--- | :--- |
+| [`SPECIFICATION.md`](SPECIFICATION.md) | The normative Indaba Spec Kit v0.1 specification: layout, byte budgets, topology, tracks, living capability ledgers, ratchet locks, and context compilation rules |
+| [`docs/comparison.md`](docs/comparison.md) | Detailed comparison with GitHub Spec Kit, OpenSpec, BMAD-METHOD, AWS Kiro, Tessl, Anthropic Rattle, and Memory Banks, plus the head-to-head benchmark method |
+| [`templates/`](templates/) | Copy-ready, zero-padding templates for `topology.yml`, `SPEC.md`, `bugfix.md`, `delta.md`, `contract-delta.md`, and `feature/` |
+| [`.agents/skills/`](.agents/skills/) | Compact (`< 1.5 KB`) on-demand agent skills (`isk_author`, `isk_implement`) for Claude Code, Antigravity, Gemini CLI, Codex, and Cursor |
+| [`scripts/check-specs.mjs`](scripts/check-specs.mjs) | Zero-dependency Node 22 validator: checks byte budgets, unresolved `[OPEN]` markers, `"N/A"` padding, invariant IDs, `DIGEST.md` freshness, and SHA-256 ratchet locks |
+| [`examples/orders-billing/`](examples/orders-billing/) | Complete two-microservice example (`orders` + `billing` + shared OpenAPI contract + active delta + ratchet lock + Indaba `workflow.ai.yml`) |
+
+---
+
+## Quick Start (Zero Installation)
+
+1. Copy [`templates/topology.yml`](templates/topology.yml) to `.isk/topology.yml` in your repository andcopy [`scripts/check-specs.mjs`](scripts/check-specs.mjs) into `scripts/`.
+2. Create `SPEC.md` in each service (from [`templates/service-SPEC.md`](templates/service-SPEC.md)) and generate its `< 1 KB` `DIGEST.md` and initial `.isk/ratchet.lock.json`:
+   ```bash
+   node scripts/check-specs.mjs . --sync-digests --update-ratchet
+   ```
+3. For each new change, pick the smallest track in [`templates/`](templates/) (`bugfix`, `delta`, `contract`, or `feature`) under `changes/active/<id>/`, validate it before calling any model, and verify the ratchet in CI or through an Indaba `frozen` guard:
+   ```bash
+   node scripts/check-specs.mjs . --verify-ratchet
+   ```
+
+Run the validator against the included two-microservice example:
+
+```bash
+node scripts/check-specs.mjs examples/orders-billing --verify-ratchet
+```
+
+---
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
