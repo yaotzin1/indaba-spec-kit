@@ -10,9 +10,9 @@ status: "ready"
 
 # Contract Change: <short title>
 
-## Wire Change
+## Contract Change
 
-State the exact endpoints, messages, or schema fields added or versioned in `contracts/<contract-file>`, and whether the change is backward-compatible (additive) or requires a version bump.
+State the exact endpoints, messages, or schema fields added or versioned in `contracts/<contract-file>` (or which exports change in a module `*.d.ts` / `api-surface.md`), and whether the change is backward-compatible (additive) or requires a version bump.
 
 ## Compatibility Check
 

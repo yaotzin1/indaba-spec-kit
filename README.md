@@ -32,7 +32,7 @@ Existing 2025–2026 specification tools each solve one problem while breaking d
 
 | Path | Purpose |
 | :--- | :--- |
-| [`SPECIFICATION.md`](SPECIFICATION.md) | The normative Indaba Spec Kit v0.1 specification: layout, byte budgets, topology, tracks, living capability ledgers, ratchet locks, and context compilation rules |
+| [`SPECIFICATION.md`](SPECIFICATION.md) | The normative Indaba Spec Kit v0.2 specification: layout, byte budgets, topology, tracks, living capability ledgers, ratchet locks, and context compilation rules |
 | [`docs/comparison.md`](docs/comparison.md) | Detailed comparison with GitHub Spec Kit, OpenSpec, BMAD-METHOD, AWS Kiro, Tessl, Anthropic Rattle, and Memory Banks, plus the head-to-head benchmark method |
 | [`templates/`](templates/) | Copy-ready, zero-padding templates for `topology.yml`, `SPEC.md`, `bugfix.md`, `delta.md`, `contract-delta.md`, and `feature/` |
 | [`.agents/skills/`](.agents/skills/) | Compact (`< 1.5 KB`) on-demand agent skills (`isk_author`, `isk_implement`) for Claude Code, Antigravity, Gemini CLI, Codex, and Cursor |
