@@ -8,6 +8,14 @@ For a model without file tools, [`scripts/isk-packet.mjs`](scripts/isk-packet.mj
 
 ---
 
+## Any model, strong or cheap
+
+The kit is not built for a particular model. It aims at work that costs less and is checked, whichever model does it: a
+model reads only the rules, contracts and files its task needs, and tests and frozen files judge the result instead of
+the model's own report. One model may plan and review while another implements, or a single strong model may do all of
+it. Indaba can run such a workflow, and its `write_file` step can hand a compiled task packet to a model that has no
+tools. That step needs an Indaba version that includes it.
+
 ## Why Another Spec Mechanism?
 
 Existing 2025–2026 specification tools each solve one problem while breaking down on large, iterative, or multi-service systems (see [`docs/comparison.md`](docs/comparison.md) for the full analysis):
