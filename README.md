@@ -4,6 +4,8 @@
 
 You do not need to install an npm or Python package to adopt Indaba Spec Kit. Every artifact is plain Markdown, YAML, or JSON that travels inside your Git repository, checked by a zero-dependency Node 22 script ([`scripts/check-specs.mjs`](scripts/check-specs.mjs)) and usable with any coding agent (`claude-code`, `antigravity`, `codex`, `cursor`, `opencode`, or API models)—while pairing natively with the [Indaba](https://github.com/yaotzin1/indaba) orchestration engine.
 
+For a model without file tools, [`scripts/isk-packet.mjs`](scripts/isk-packet.mjs) compiles one task into a single-file [task packet](docs/task-packet.md): `node scripts/isk-packet.mjs <change-id> <task-id>`.
+
 ---
 
 ## Why Another Spec Mechanism?
