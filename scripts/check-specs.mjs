@@ -17,6 +17,11 @@ const MAX_PACKET_BYTES = 4096;
 const SERVICE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const INVARIANT_RE = /^-\s+\*\*([A-Z0-9]+-INV-\d+)\*\*\s+\[([^\]]+)\]\s+\(`([^`]+)`\):\s+(.+)$/;
 const PADDING_RE = /^\s*(?:N\/A|TBD|TODO|None\.?)\s*$/im;
+const SUPERSEDES_INV_RE = /^[A-Z0-9]+-INV-\d+$/;
+const SUPERSEDES_LEGACY_RE = /^([A-Za-z0-9][A-Za-z0-9_-]*):(AC-\d+[a-z]?)$/;
+const EXEMPT_RE = /fails-first:\s*exempt/i;
+const EXEMPT_EXACT = 'fails-first: exempt (negative-baseline)';
+const TEST_FILE_RE = /\.(?:test|spec)\.[^/]+$/;
 const OPEN_MARKER_RE = /\[(?:OPEN|NEEDS CLARIFICATION|TBD)\]/i;
 
 function parseCli(argv) {
@@ -95,11 +100,40 @@ function parseTopology(text) {
   let currentService = null;
   let serviceField = '';
   let currentLayer = null;
+  let item = null;
+  const errors = [];
 
-  for (const raw of lines) {
+  const closeItem = () => {
+    if (item === null) return;
+    const { entry, list, line } = item;
+    item = null;
+    const where = `.isk/topology.yml:${line}`;
+    if (!entry.path) {
+      errors.push(`${where}: contract entry has no "path"`);
+      return;
+    }
+    if (entry.kind !== 'wire' && entry.kind !== 'module') {
+      errors.push(`${where}: contract kind "${entry.kind}" must be "wire" or "module"`);
+    } else if (entry.kind === 'module' && !/(?:\.d\.ts|(?:^|\/)api-surface\.md)$/.test(entry.path)) {
+      errors.push(`${where}: module contract "${entry.path}" must be a *.d.ts or api-surface.md file`);
+    }
+    list.push(entry.kind === 'module' ? { path: entry.path, kind: 'module' } : { path: entry.path, kind: 'wire' });
+  };
+  const readKey = (text, line) => {
+    const m = /^([A-Za-z0-9_]+):(?:\s+(.*))?$/.exec(text);
+    if (!m) {
+      errors.push(`.isk/topology.yml:${line}: unreadable contract entry "${text}"`);
+    } else if (m[1] === 'path' || m[1] === 'kind') {
+      item.entry[m[1]] = unquote(stripComment(m[2] ?? ''));
+    }
+  };
+
+  for (const [index, raw] of lines.entries()) {
     const trimmed = raw.trim();
     if (trimmed === '' || trimmed.startsWith('#')) continue;
     const indent = raw.search(/\S/);
+    const lineNo = index + 1;
+    if (indent <= 4) closeItem();
 
     if (indent === 0) {
       currentService = null;
@@ -133,6 +167,10 @@ function parseTopology(text) {
         currentLayer = null;
       } else if (currentService !== null && indent === 4) {
         currentLayer = null;
+        if ((serviceField === 'provides' || serviceField === 'consumes') && trimmed.startsWith('- ')) {
+          errors.push(`.isk/topology.yml:${lineNo}: indent "${serviceField}" entries by six spaces`);
+          continue;
+        }
         const colon = trimmed.indexOf(':');
         if (colon === -1) continue;
         const key = trimmed.slice(0, colon).trim();
@@ -140,22 +178,40 @@ function parseTopology(text) {
         serviceField = key;
         if (key === 'root' && rest !== '') currentService.root = unquote(rest);
         if (key === 'language' && rest !== '') currentService.language = unquote(rest);
+        if ((key === 'provides' || key === 'consumes') && !['', '[]'].includes(stripComment(rest))) {
+          errors.push(`.isk/topology.yml:${lineNo}: "${key}" must be a block list or []`);
+        }
       } else if (currentService !== null && indent >= 6) {
         if (serviceField === 'frozen' && trimmed.startsWith('- ')) {
           currentService.frozen.push(unquote(trimmed.slice(2).trim()));
         } else if (serviceField === 'layers' && indent === 6 && trimmed.endsWith(':')) {
           currentLayer = trimmed.slice(0, -1).trim();
           currentService.layers.push(currentLayer);
-        } else if ((serviceField === 'provides' || serviceField === 'consumes') && trimmed.startsWith('- path:')) {
-          const p = unquote(trimmed.slice('- path:'.length).trim());
-          currentService[serviceField].push(p);
-        } else if ((serviceField === 'provides' || serviceField === 'consumes') && trimmed.startsWith('- ') && !trimmed.includes(':')) {
-          currentService[serviceField].push(unquote(trimmed.slice(2).trim()));
+        } else if (serviceField === 'provides' || serviceField === 'consumes') {
+          if (indent === 6 && trimmed.startsWith('- ')) {
+            closeItem();
+            const value = trimmed.slice(2).trim();
+            item = { entry: { kind: 'wire', path: '' }, list: currentService[serviceField], line: lineNo };
+            if (/^[A-Za-z0-9_]+:(?:\s|$)/.test(value)) readKey(value, lineNo);
+            else if (value.startsWith('{')) readKey(value, lineNo);
+            else item.entry.path = unquote(stripComment(value));
+          } else if (indent === 8 && item !== null && !trimmed.startsWith('- ')) {
+            readKey(trimmed, lineNo);
+          } else if (indent < 8 || item === null) {
+            // Deeper lines, and list items under a key such as `exports`, belong to the current entry.
+            errors.push(`.isk/topology.yml:${lineNo}: unreadable contract entry "${trimmed}"`);
+          }
         }
       }
     }
   }
-  return { globalFrozen, services };
+  closeItem();
+  return { globalFrozen, services, errors };
+}
+
+function stripComment(val) {
+  const quoted = /^("[^"]*"|'[^']*')\s*(?:#.*)?$/.exec(val);
+  return quoted ? quoted[1] : val.replace(/(^|\s+)#.*$/, '').trim();
 }
 
 function unquote(val) {
@@ -198,6 +254,10 @@ function parseServiceSpec(specText, label, errors) {
   return { summary, invariants };
 }
 
+function formatContract(contract) {
+  return contract.kind === 'module' ? `\`${contract.path}\` (module)` : `\`${contract.path}\``;
+}
+
 function buildServiceDigest(service, parsedSpec) {
   const lines = [
     `# Digest: ${service.id}`,
@@ -206,10 +266,10 @@ function buildServiceDigest(service, parsedSpec) {
     `Summary: ${parsedSpec.summary}`,
   ];
   if (service.provides.length > 0) {
-    lines.push(`Provides: ${service.provides.map((p) => `\`${p}\``).join(', ')}`);
+    lines.push(`Provides: ${service.provides.map(formatContract).join(', ')}`);
   }
   if (service.consumes.length > 0) {
-    lines.push(`Consumes: ${service.consumes.map((p) => `\`${p}\``).join(', ')}`);
+    lines.push(`Consumes: ${service.consumes.map(formatContract).join(', ')}`);
   }
   lines.push(`Active invariants (${parsedSpec.invariants.length}):`);
   for (const inv of parsedSpec.invariants) {
@@ -245,6 +305,17 @@ function sha256File(absPath) {
   return hash.digest('hex');
 }
 
+function waiverProblem(rel, reason, invariantTests, superseded) {
+  const invariants = invariantTests.get(rel);
+  if (invariants) {
+    const missing = invariants.filter((id) => !superseded.has(id));
+    return missing.length > 0 ? `no active change supersedes ${missing.join(', ')}` : null;
+  }
+  if (!TEST_FILE_RE.test(rel)) return null;
+  const cited = reason.split(/[\s,;()]+/).map((word) => word.replace(/[.:]+$/, ''));
+  return cited.some((word) => superseded.has(word)) ? null : 'the reason must cite an entry of an active "supersedes"';
+}
+
 function parseWaivers(rawWaivers, errors) {
   const map = new Map();
   for (const entry of rawWaivers) {
@@ -268,7 +339,90 @@ function parseWaivers(rawWaivers, errors) {
   return map;
 }
 
-function checkActiveChanges(baseReal, errors) {
+function parseSupersedes(frontmatter) {
+  const lines = frontmatter.split('\n');
+  const at = lines.findIndex((l) => l.startsWith('supersedes:'));
+  if (at === -1) return [];
+  const inline = lines[at].slice('supersedes:'.length).replace(/\s+#.*$/, '').trim();
+  let values = [];
+  if (inline === '') {
+    for (const line of lines.slice(at + 1)) {
+      const m = /^\s+-\s+(.*)$/.exec(line);
+      if (!m) break;
+      values.push(stripComment(m[1].trim()));
+    }
+  } else if (inline.startsWith('[') && inline.endsWith(']')) {
+    values = inline.slice(1, -1).split(',').map((v) => v.trim()).filter((v) => v !== '');
+  } else {
+    values = [inline];
+  }
+  return values.map(unquote);
+}
+
+function checkSupersedes(baseReal, ids, invariantIds, rel, errors) {
+  for (const id of ids) {
+    if (SUPERSEDES_INV_RE.test(id)) {
+      if (!invariantIds.has(id)) errors.push(`${rel}: supersedes "${id}", which is not in any SPEC.md ledger`);
+      continue;
+    }
+    const legacy = SUPERSEDES_LEGACY_RE.exec(id);
+    if (!legacy) {
+      errors.push(`${rel}: invalid supersedes entry "${id}" (expected an INV-* ID or <spec>:<AC-ID>)`);
+      continue;
+    }
+    const specPath = path.join(baseReal, 'specs', legacy[1], 'spec.md');
+    if (!fs.existsSync(specPath) || !new RegExp(`\\b${legacy[2]}\\b`).test(fs.readFileSync(specPath, 'utf8'))) {
+      errors.push(`${rel}: supersedes "${id}", but specs/${legacy[1]}/spec.md does not define ${legacy[2]}`);
+    }
+  }
+}
+
+/** Splits Markdown into list items and paragraphs, so an exemption binds only to tests named beside it. */
+function markdownBlocks(text) {
+  const blocks = [];
+  let current = [];
+  const flush = () => {
+    if (current.length > 0) blocks.push(current.join('\n'));
+    current = [];
+  };
+  for (const line of text.split('\n')) {
+    if (line.trim() === '' || line.startsWith('#')) flush();
+    else {
+      if (/^\s*(?:[-*]|\d+\.)\s/.test(line)) flush();
+      current.push(line);
+    }
+  }
+  flush();
+  return blocks;
+}
+
+function checkExemptions(body, frontmatter, file, rel, errors) {
+  if (!EXEMPT_RE.test(body)) return;
+  if (file !== 'bugfix.md' && file !== 'delta.md') {
+    errors.push(`${rel}: a fails-first exemption is allowed only in bugfix.md or delta.md`);
+    return;
+  }
+  const approver = /^exemptions_approved_by:[ \t]*(.*)$/m.exec(frontmatter);
+  const name = approver ? unquote(stripComment(approver[1].trim())).trim() : '';
+  if (name === '' || name.startsWith('<')) {
+    errors.push(`${rel}: a fails-first exemption needs a person named in "exemptions_approved_by"`);
+  }
+  const exempt = new Set();
+  const tests = new Set();
+  for (const block of markdownBlocks(body)) {
+    const found = [...block.matchAll(/`([^`\s]+)`/g)].map((m) => m[1]).filter((p) => TEST_FILE_RE.test(p));
+    for (const test of found) tests.add(test);
+    if (!EXEMPT_RE.test(block)) continue;
+    if (!block.includes(EXEMPT_EXACT)) errors.push(`${rel}: write the exemption exactly as "${EXEMPT_EXACT}"`);
+    if (found.length === 0) errors.push(`${rel}: an exemption must sit in the same item as its test path`);
+    for (const test of found) exempt.add(test);
+  }
+  if (![...tests].some((test) => !exempt.has(test))) {
+    errors.push(`${rel}: at least one test must not be exempt from fails-first`);
+  }
+}
+
+function checkActiveChanges(baseReal, invariantIds, superseded, errors) {
   const activeDir = path.join(baseReal, 'changes', 'active');
   if (!fs.existsSync(activeDir)) return 0;
   let count = 0;
@@ -291,10 +445,18 @@ function checkActiveChanges(baseReal, errors) {
       if (OPEN_MARKER_RE.test(text)) {
         errors.push(`${rel}: contains unresolved marker ([OPEN], [NEEDS CLARIFICATION], or [TBD])`);
       }
+      const normalized = text.replaceAll('\r\n', '\n');
+      const match = /^---\n([\s\S]+?)\n---\n/.exec(normalized);
+      const frontmatter = match ? match[1] : '';
+      checkExemptions(match ? normalized.slice(match[0].length) : normalized, frontmatter, file, rel, errors);
       if (file === 'bugfix.md' || file === 'delta.md' || file === 'contract-delta.md' || file === 'spec.md') {
-        if (!/^---\r?\n[\s\S]+?\r?\n---\r?\n/.test(text)) {
+        if (!match) {
           errors.push(`${rel}: missing YAML frontmatter (id, track, services, touches, supersedes, status)`);
+          continue;
         }
+        const ids = parseSupersedes(frontmatter);
+        checkSupersedes(baseReal, ids, invariantIds, rel, errors);
+        for (const id of ids) superseded.add(id);
       }
     }
   }
@@ -327,6 +489,11 @@ function main() {
     errors.push('.isk/topology.yml declares no services');
   }
 
+  errors.push(...topology.errors);
+  const invariantIds = new Set();
+  const invariantTests = new Map();
+  const superseded = new Set();
+
   const frozenRegExps = topology.globalFrozen.map((g) => globToRegExp(g));
 
   for (const [id, svc] of topology.services) {
@@ -358,6 +525,11 @@ function main() {
       errors.push(`${specLabel}: contains forbidden boilerplate padding`);
     }
     const parsed = parseServiceSpec(specText, specLabel, errors);
+    for (const inv of parsed.invariants) {
+      invariantIds.add(inv.id);
+      const testPath = `${prefix}${inv.testFile}`;
+      invariantTests.set(testPath, [...(invariantTests.get(testPath) ?? []), inv.id]);
+    }
     const expectedDigest = buildServiceDigest(svc, parsed);
     const digestBytes = Buffer.byteLength(expectedDigest, 'utf8');
 
@@ -373,7 +545,7 @@ function main() {
     }
   }
 
-  const activeCount = checkActiveChanges(baseReal, errors);
+  const activeCount = checkActiveChanges(baseReal, invariantIds, superseded, errors);
   const allFiles = walkFiles(baseReal, baseReal).sort();
   const matchedFrozen = allFiles.filter((rel) => frozenRegExps.some((re) => re.test(rel)));
   const lockPath = path.join(baseReal, '.isk', 'ratchet.lock.json');
@@ -396,6 +568,10 @@ function main() {
       const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
       const entries = Object.entries(lock.files ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
       lockedCount = entries.length;
+      const locked = new Set(entries.map(([rel]) => rel));
+      for (const rel of waivers.keys()) {
+        if (!locked.has(rel)) errors.push(`waiver for "${rel}" matches no file in .isk/ratchet.lock.json`);
+      }
       for (const [rel, meta] of entries) {
         const abs = path.resolve(baseReal, rel);
         let status = 'ok';
@@ -408,7 +584,9 @@ function main() {
         }
         if (status !== 'ok') {
           if (waivers.has(rel)) {
-            waivedCount += 1;
+            const problem = waiverProblem(rel, waivers.get(rel), invariantTests, superseded);
+            if (problem) errors.push(`waiver for "${rel}" rejected: ${problem}`);
+            else waivedCount += 1;
           } else {
             errors.push(`ratchet violation: ${rel} (${status}) -- restore file or pass an operator --waive <path>:<reason>`);
           }

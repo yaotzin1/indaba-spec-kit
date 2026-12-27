@@ -13,5 +13,6 @@ description: Use when authoring or updating an Indaba Spec Kit specification, ch
    - `feature`: adds a new service or major boundary (`spec.md` + `api-surface.md` + `tasks.md`).
 3. **Write testable EARS clauses.** Phrase every `AC-*` and `INV-*` as `WHEN <trigger>, THE <service> SHALL <verifiable outcome>`, tagged with `[<path-glob>]` and `(tests/specs/<file>)`.
 4. **Never pad.** Never write `"N/A"` or `"TBD"`. List omitted optional files under `## Artifacts not written` with a reason.
-5. **Declare supersessions explicitly.** If a change alters an active `INV-*`, list its ID in frontmatter `supersedes: [...]` so a human can approve the ratchet waiver.
+5. **Declare supersessions explicitly.** If a change alters an active `INV-*`, list its ID (or a legacy `<spec>:<AC-ID>`) in frontmatter `supersedes: [...]` so a human can approve the ratchet waiver.
+   Never fill in `exemptions_approved_by`; ask the operator to approve a `fails-first` exemption before any code.
 6. **Validate at zero tokens:** Run `node scripts/check-specs.mjs .` before starting implementation.

@@ -26,3 +26,7 @@ services:
     provides:
       - path: "contracts/example.v1.openapi.yaml"
     consumes: []
+    # Module contract between packages (*.d.ts or api-surface.md only):
+    # - kind: "module"
+    #   path: "services/other-service/api-surface.md"
+    #   exports: ["PublicName"]
