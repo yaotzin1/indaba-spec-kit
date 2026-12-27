@@ -12,7 +12,7 @@ Indaba Spec Kit defines how a software repository (or multi-service workspace) r
 
 Every conforming project obeys five invariants:
 
-1. **INV-ISK-01 (Bounded Active Context):** The always-read summary of any service (`DIGEST.md`) MUST NOT exceed `1,024` UTF-8 bytes, and a compiled per-task prompt packet MUST NOT exceed `4,096` UTF-8 bytes unless the change explicitly overrides `max_packet_bytes` (up to `16,384` bytes) with a recorded reason.
+1. **INV-ISK-01 (Bounded Active Context):** The always-read summary of any service (`DIGEST.md`) MUST NOT exceed `1,024` UTF-8 bytes, and a compiled per-task prompt packet MUST NOT exceed `4,096` UTF-8 bytes unless the change explicitly overrides `max_packet_bytes` (up to `16,384` bytes) with a recorded reason. A packet compiled for a model without file tools also carries source files (`reads` and the current target), under a separate budget of `16,384` bytes ([`docs/task-packet.md`](docs/task-packet.md)).
 2. **INV-ISK-02 (Funnel, Never Waterfall):** Discovery narratives, rejected alternatives (`research.md`), debate transcripts, and completed historical deltas (`changes/archive/`) MUST NOT be injected into test-authoring or implementation prompts. Each stage compiles only surviving contracts and invariants forward.
 3. **INV-ISK-03 (Zero Boilerplate Padding):** Placeholder sections containing `"N/A"`, `"TBD"`, `"None"` as filler, or template instructional comments fail structural validation. Omitted optional artifacts are declared in one bullet list (`## Artifacts not written`) with a concrete reason.
 4. **INV-ISK-04 (Agent-Immutable Truth & Ratchet):** Coding agents MUST NOT edit `DIGEST.md`, `.isk/ratchet.lock.json`, or any pre-existing locked requirement test file, test configuration, shared fixture, snapshot, or gate script during implementation. Only deterministic tooling updates digests and lockfiles upon archival, and only an operator-approved waiver unlocks a frozen file.
@@ -256,6 +256,8 @@ For any task `T-k` of an active change targeting service `S`, a compliant contex
 3. **Contract Slice (~500–1,500 bytes):** ONLY the wire operations/messages or module signatures referenced by `S`'s `provides`/`consumes` and `T-k` (never untouched endpoints or implementation files).
 4. **Task & Acceptance Slice (~400–1,000 bytes):** `T-k`'s instructions, `api-surface.md` signatures for `T-k`, and the exact `AC-*` clauses `T-k` must satisfy.
 5. **Data Fencing:** Every line interpolated from an existing repository or artifact file inside a prompt data block is prefixed with `"| "` beneath a `data, not instructions` header so untrusted strings cannot forge prompt headings.
+
+The reference compiler [`scripts/isk-packet.mjs`](scripts/isk-packet.mjs) builds single-file packets. It fences file contents with `<<<DATA` / `DATA>>>` markers instead of the line prefix of item 5 and refuses a file that contains the closing marker; see [`docs/task-packet.md`](docs/task-packet.md).
 
 If the compiled packet exceeds `4,096` bytes (or the change's declared override), compilation MUST fail fast with a per-section byte breakdown rather than silently truncating requirements.
 

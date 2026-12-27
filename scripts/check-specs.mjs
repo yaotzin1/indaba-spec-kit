@@ -11,9 +11,12 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const MAX_DIGEST_BYTES = 1024;
-const MAX_PACKET_BYTES = 4096;
+export const MAX_PACKET_BYTES = 4096;
+export const MAX_OVERRIDE_BYTES = 16384;
+export const MAX_CODE_BYTES = 16384;
 const SERVICE_ID_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const INVARIANT_RE = /^-\s+\*\*([A-Z0-9]+-INV-\d+)\*\*\s+\[([^\]]+)\]\s+\(`([^`]+)`\):\s+(.+)$/;
 const PADDING_RE = /^\s*(?:N\/A|TBD|TODO|None\.?)\s*$/im;
@@ -465,7 +468,14 @@ function checkActiveChanges(baseReal, invariantIds, superseded, errors) {
   if (fs.existsSync(packetsDir)) {
     for (const file of fs.readdirSync(packetsDir).filter((f) => f.endsWith('.md'))) {
       const bytes = Buffer.byteLength(fs.readFileSync(path.join(packetsDir, file), 'utf8'), 'utf8');
-      if (bytes > MAX_PACKET_BYTES) {
+      // A compiled packet records its spec and code bytes, which have separate budgets (docs/task-packet.md).
+      const jsonPath = path.join(packetsDir, `${file.slice(0, -3)}.json`);
+      if (fs.existsSync(jsonPath)) {
+        const { spec, code } = JSON.parse(fs.readFileSync(jsonPath, 'utf8')).manifest?.bytes ?? {};
+        if (!(spec <= MAX_OVERRIDE_BYTES && code <= MAX_CODE_BYTES && spec + code === bytes)) {
+          errors.push(`.isk/packets/${file}: byte counts exceed the budgets or do not match the prompt (INV-ISK-01)`);
+        }
+      } else if (bytes > MAX_PACKET_BYTES) {
         errors.push(`.isk/packets/${file}: ${bytes} bytes exceeds ${MAX_PACKET_BYTES}-byte task packet ceiling (INV-ISK-01)`);
       }
     }
@@ -607,4 +617,6 @@ function main() {
   );
 }
 
-main();
+export { globToRegExp, isConfined, markdownBlocks, parseServiceSpec, parseTopology, stripComment, toPosix, unquote };
+
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
