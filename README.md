@@ -16,6 +16,18 @@ the model's own report. One model may plan and review while another implements, 
 it. Indaba can run such a workflow, and its `write_file` step can hand a compiled task packet to a model that has no
 tools. That step needs an Indaba version that includes it.
 
+## Links instead of searching
+
+A strong model with tools still reads the repository. It reads less of it when a change already names what it touches:
+the files, the rules (`INV-*`) and the earlier changes they come from. The model starts there instead of searching.
+
+- **Today:** a change records its services and the paths it touches, and `supersedes` names what it replaces.
+- **Planned, not built yet:** an archive of finished changes and an index that answers, for a file or a rule, which
+  changes shaped it. It is to be generated from the archive and git, because a stale link sends a model to the wrong
+  place.
+- **Not measured yet:** how much time or how many tokens the links save. Compare the same task with and without them,
+  and check that the tests pass in both.
+
 ## Why Another Spec Mechanism?
 
 Existing 2025–2026 specification tools each solve one problem while breaking down on large, iterative, or multi-service systems (see [`docs/comparison.md`](docs/comparison.md) for the full analysis):
