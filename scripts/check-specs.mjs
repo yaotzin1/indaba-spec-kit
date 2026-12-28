@@ -425,6 +425,23 @@ function checkExemptions(body, frontmatter, file, rel, errors) {
   }
 }
 
+/** The spec byte limit an active change declares with a reason, or the default. */
+function specOverride(baseReal, changeId) {
+  const activeDir = path.join(baseReal, 'changes', 'active');
+  if (!fs.existsSync(activeDir) || !fs.readdirSync(activeDir).includes(changeId)) return MAX_PACKET_BYTES;
+  let limit = MAX_PACKET_BYTES;
+  for (const name of ['bugfix.md', 'delta.md', 'contract-delta.md', 'spec.md']) {
+    const file = path.join(activeDir, changeId, name);
+    if (!fs.existsSync(file)) continue;
+    const match = /^---\n([\s\S]+?)\n---\n/.exec(fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n'));
+    if (!match) continue;
+    const read = (key) => unquote(stripComment((new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(match[1])?.[1] ?? '').trim()));
+    const value = Number(read('max_packet_bytes'));
+    if (Number.isInteger(value) && value <= MAX_OVERRIDE_BYTES && read('max_packet_reason') !== '') limit = Math.max(limit, value);
+  }
+  return limit;
+}
+
 function checkActiveChanges(baseReal, invariantIds, superseded, errors) {
   const activeDir = path.join(baseReal, 'changes', 'active');
   if (!fs.existsSync(activeDir)) return 0;
@@ -471,9 +488,12 @@ function checkActiveChanges(baseReal, invariantIds, superseded, errors) {
       // A compiled packet records its spec and code bytes, which have separate budgets (docs/task-packet.md).
       const jsonPath = path.join(packetsDir, `${file.slice(0, -3)}.json`);
       if (fs.existsSync(jsonPath)) {
-        const { spec, code } = JSON.parse(fs.readFileSync(jsonPath, 'utf8')).manifest?.bytes ?? {};
+        const packet = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+        const { spec, code } = packet.manifest?.bytes ?? {};
         if (!(spec <= MAX_OVERRIDE_BYTES && code <= MAX_CODE_BYTES && spec + code === bytes)) {
           errors.push(`.isk/packets/${file}: byte counts exceed the budgets or do not match the prompt (INV-ISK-01)`);
+        } else if (spec > MAX_PACKET_BYTES && spec > specOverride(baseReal, packet.change)) {
+          errors.push(`.isk/packets/${file}: ${spec} spec bytes need "max_packet_bytes" and "max_packet_reason" in the change (INV-ISK-01)`);
         }
       } else if (bytes > MAX_PACKET_BYTES) {
         errors.push(`.isk/packets/${file}: ${bytes} bytes exceeds ${MAX_PACKET_BYTES}-byte task packet ceiling (INV-ISK-01)`);
