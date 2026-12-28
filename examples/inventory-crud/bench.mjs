@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the CRUD benchmark (docs/benchmark.md): each run gets a fresh copy of this folder in its own git repository.
+// Runs a benchmark fixture (docs/benchmark.md): each run gets a fresh copy of the fixture in its own git repository.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,6 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const kit = path.resolve(here, '../..');
 const { values: opts } = parseArgs({
   options: {
+    fixture: { type: 'string', default: 'inventory-crud' },
     arm: { type: 'string', default: 'packet' },
     runs: { type: 'string', default: '10' },
     model: { type: 'string', default: 'haiku' },
@@ -19,10 +20,11 @@ const { values: opts } = parseArgs({
   },
 });
 const workflows = { packet: 'workflow.ai.yml', tools: 'workflow.tools.ai.yml' };
+const fixture = path.join(kit, 'examples', opts.fixture);
 const runs = Number(opts.runs);
 const cli = path.resolve(opts.indaba, 'packages/cli/dist/bin.js');
-if (!workflows[opts.arm] || !Number.isInteger(runs) || runs < 1 || !/^[\w.:/-]+$/.test(opts.model)) {
-  console.error('Usage: node bench.mjs [--arm packet|tools] [--runs N] [--model ID] [--indaba DIR] [--out DIR]');
+if (!/^[\w-]+$/.test(opts.fixture) || !fs.existsSync(path.join(fixture, 'workflow.ai.yml')) || !workflows[opts.arm] || !Number.isInteger(runs) || runs < 1 || !/^[\w.:/-]+$/.test(opts.model)) {
+  console.error('Usage: node bench.mjs [--fixture inventory-crud|inventory-change] [--arm packet|tools] [--runs N] [--model ID] [--indaba DIR] [--out DIR]');
   process.exit(2);
 }
 if (!fs.existsSync(cli)) {
@@ -32,10 +34,12 @@ if (!fs.existsSync(cli)) {
 
 const sh = (command, args, cwd) => spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const commitOf = (dir) => sh('git', ['rev-parse', 'HEAD'], dir).stdout?.trim() || 'unknown';
-const tests = [1, 2, 3, 4, 5, 6].map((n) => `services/inventory/tests/specs/inv-001-ac0${n}.test.mjs`);
-const root = path.join(path.resolve(opts.out), `${new Date().toISOString().replaceAll(/[:.]/g, '-')}-${opts.arm}`);
+const testDir = 'services/inventory/tests/specs';
+const tests = fs.readdirSync(path.join(fixture, testDir)).filter((f) => f.endsWith('.test.mjs')).sort().map((f) => `${testDir}/${f}`);
+const root = path.join(path.resolve(opts.out), `${new Date().toISOString().replaceAll(/[:.]/g, '-')}-${opts.fixture}-${opts.arm}`);
 
 const meta = {
+  fixture: opts.fixture,
   arm: opts.arm,
   model: opts.model,
   indaba: commitOf(opts.indaba),
@@ -47,7 +51,7 @@ const results = [];
 
 for (let n = 1; n <= runs; n += 1) {
   const dir = path.join(root, `run-${String(n).padStart(2, '0')}`);
-  fs.cpSync(here, dir, { recursive: true, filter: (source) => path.basename(source) !== 'bench.mjs' });
+  fs.cpSync(fixture, dir, { recursive: true, filter: (source) => !['bench.mjs', 'packets'].includes(path.basename(source)) });
   fs.cpSync(path.join(kit, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.gitignore'), '**/.isk/packets/\n.indaba/\n');
   const workflow = path.join(dir, workflows[opts.arm]);
@@ -93,4 +97,4 @@ for (let n = 1; n <= runs; n += 1) {
 }
 
 const passed = results.filter((r) => r.passed).length;
-console.log(`\n${opts.arm}: ${passed}/${runs} passed (bar: 80%). Results: ${path.join(root, 'results.json')}`);
+console.log(`\n${opts.fixture} ${opts.arm}: ${passed}/${runs} passed (bar: 80%). Results: ${path.join(root, 'results.json')}`);
