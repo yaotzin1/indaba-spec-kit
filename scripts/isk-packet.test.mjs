@@ -149,3 +149,18 @@ test('the CLI writes a packet the checker accepts, and removes it when compilati
     assert.ok(!fs.existsSync(json));
   });
 });
+
+test('the checker requires the override for spec bytes above 4096', () => {
+  withExample((root) => {
+    const spec = 5000;
+    write(root, '.isk/packets/p.md', 'x'.repeat(spec));
+    write(root, '.isk/packets/p.json', JSON.stringify({ change: ID, manifest: { bytes: { spec, code: 0 } } }));
+    assert.throws(() => run(CHECKER, [root]), /need "max_packet_bytes"/);
+
+    edit(root, DELTA, 'status: "ready"', 'status: "ready"\nmax_packet_bytes: 6000');
+    assert.throws(() => run(CHECKER, [root]), /need "max_packet_bytes"/);
+
+    edit(root, DELTA, 'max_packet_bytes: 6000', 'max_packet_bytes: 6000\nmax_packet_reason: "long task"');
+    assert.match(run(CHECKER, [root]), /ok/);
+  });
+});
