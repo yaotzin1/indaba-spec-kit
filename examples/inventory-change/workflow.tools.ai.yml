@@ -1,0 +1,116 @@
+version: "1.0"
+name: "isk-change-tools"
+roles:
+  coder:
+    runner: "claude-code"
+    model: "haiku"
+steps:
+  - id: "write_1"
+    role: "coder"
+    goal: >-
+      Task T-01: Add the two new error classes. Write only services/inventory/src/domain/errors.mjs, following AC-01 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_1"
+    depends_on: ["write_1"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac01.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_1", max_retries: 2 }
+  - id: "write_2"
+    depends_on: ["test_1"]
+    role: "coder"
+    goal: >-
+      Task T-02: Implement the reservation module. Write only services/inventory/src/domain/reservation.mjs, following AC-02 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_2"
+    depends_on: ["write_2"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac02.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_2", max_retries: 2 }
+  - id: "write_3"
+    depends_on: ["test_2"]
+    role: "coder"
+    goal: >-
+      Task T-03: Add reservation storage. Write only services/inventory/src/infra/memory-repository.mjs, following AC-03 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_3"
+    depends_on: ["write_3"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac03.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_3", max_retries: 2 }
+  - id: "write_4"
+    depends_on: ["test_3"]
+    role: "coder"
+    goal: >-
+      Task T-04: Implement reserving and releasing stock. Write only services/inventory/src/application/reserve-stock.mjs, following AC-04 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_4"
+    depends_on: ["write_4"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac04.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_4", max_retries: 2 }
+  - id: "write_5"
+    depends_on: ["test_4"]
+    role: "coder"
+    goal: >-
+      Task T-05: Add the availability query. Write only services/inventory/src/application/read-items.mjs, following AC-05 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_5"
+    depends_on: ["write_5"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac05.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_5", max_retries: 2 }
+  - id: "write_6"
+    depends_on: ["test_5"]
+    role: "coder"
+    goal: >-
+      Task T-06: Protect reserved stock on update. Write only services/inventory/src/application/update-item.mjs, following AC-06 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_6"
+    depends_on: ["write_6"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac06.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_6", max_retries: 2 }
+  - id: "write_7"
+    depends_on: ["test_6"]
+    role: "coder"
+    goal: >-
+      Task T-07: Protect reserved stock on delete. Write only services/inventory/src/application/delete-item.mjs, following AC-07 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_7"
+    depends_on: ["write_7"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac07.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_7", max_retries: 2 }
+  - id: "write_8"
+    depends_on: ["test_7"]
+    role: "coder"
+    goal: >-
+      Task T-08: Route the new actions. Write only services/inventory/src/application/handle.mjs, following AC-08 in
+      changes/active/002-stock-reservations/delta.md, api-surface.md beside it and services/inventory/SPEC.md.
+      Keep the existing behaviour of the service. Do not read the tests.
+    permissions: { level: edit, fs: { write: ["services/inventory/src/**"] } }
+  - id: "test_8"
+    depends_on: ["write_8"]
+    runner: "shell"
+    commands: ["node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac08.test.mjs"]
+    on_failure: { action: "retry_step", target: "write_8", max_retries: 2 }
+  - id: "verify"
+    depends_on: ["test_8"]
+    runner: "shell"
+    commands:
+      - "node scripts/check-specs.mjs . --verify-ratchet"
+      - "node --test services/inventory/tests/specs/base-01-domain.test.mjs services/inventory/tests/specs/base-02-storage.test.mjs services/inventory/tests/specs/base-03-use-cases.test.mjs services/inventory/tests/specs/base-04-handle.test.mjs services/inventory/tests/specs/stock-ac01.test.mjs services/inventory/tests/specs/stock-ac02.test.mjs services/inventory/tests/specs/stock-ac03.test.mjs services/inventory/tests/specs/stock-ac04.test.mjs services/inventory/tests/specs/stock-ac05.test.mjs services/inventory/tests/specs/stock-ac06.test.mjs services/inventory/tests/specs/stock-ac07.test.mjs services/inventory/tests/specs/stock-ac08.test.mjs"

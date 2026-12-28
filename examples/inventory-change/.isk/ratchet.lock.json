@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "files": {
+    ".isk/topology.yml": {
+      "sha256": "64f03503f10b3e1dd209bd4194f5a2c5690cd9fd81d92b8b94b7f65aceb8185e"
+    },
+    "services/inventory/tests/specs/base-01-domain.test.mjs": {
+      "sha256": "ece8698d817f12f2b2e90ec888f51d3857374ead32c6ace53b34563d3669cedb"
+    },
+    "services/inventory/tests/specs/base-02-storage.test.mjs": {
+      "sha256": "4b24519e938e5fa7e18af94691343e8cf63ac82a6a1eecfa1c3a185937f381ad"
+    },
+    "services/inventory/tests/specs/base-03-use-cases.test.mjs": {
+      "sha256": "8f12aecc48a305dc47f92237bd55b6dc3ecaa82ad518700b3eeda94cc0b0dae9"
+    },
+    "services/inventory/tests/specs/base-04-handle.test.mjs": {
+      "sha256": "1bf21c1f3609d37f4a5c02016500139465468cc0dafd22befa48db38935e8073"
+    },
+    "services/inventory/tests/specs/stock-ac01.test.mjs": {
+      "sha256": "4bf8852fa7563b55bc523edb56af828af175fcb15358afee3f768aa90fd5128c"
+    },
+    "services/inventory/tests/specs/stock-ac02.test.mjs": {
+      "sha256": "6b0ed1b62469587432883566e289f47efd91bfeec9539abaa6f762b0131a2665"
+    },
+    "services/inventory/tests/specs/stock-ac03.test.mjs": {
+      "sha256": "c1a64e12d04fcb689ad972ff2d36f86cc83a3f292c699309aa2159f268c08a3e"
+    },
+    "services/inventory/tests/specs/stock-ac04.test.mjs": {
+      "sha256": "0f2010c0fc859221f9bc60869501aae5f3de56d622c51a95bfad842f1acd668e"
+    },
+    "services/inventory/tests/specs/stock-ac05.test.mjs": {
+      "sha256": "d33bbf7a1b65b0aa3b68a2fa2e483efb32247ecfba41e59d6cb4ec69fa3b9b4f"
+    },
+    "services/inventory/tests/specs/stock-ac06.test.mjs": {
+      "sha256": "ddd4df24e4b2e73db9fabe1cc5cef3936948418970d2bb0ca45198c80501bf31"
+    },
+    "services/inventory/tests/specs/stock-ac07.test.mjs": {
+      "sha256": "671706bc43c785902129c378ac24a3b1fa4735d6c49f69dbdbe5e8f85154304e"
+    },
+    "services/inventory/tests/specs/stock-ac08.test.mjs": {
+      "sha256": "5d55dbff56a8e1c6643a52e2d2155561059a11e168fb54a51c768a0f66b51ef3"
+    }
+  }
+}

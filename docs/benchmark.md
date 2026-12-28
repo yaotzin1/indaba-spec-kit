@@ -105,6 +105,18 @@ Limits of this round:
 - In arm B the tests were readable. The logs were not checked for whether the agent read them.
 - The user-level `~/.claude/CLAUDE.md` did not exist. Other Claude Code settings were not recorded.
 
+## Second fixture: changing existing code
+
+[`examples/inventory-change/`](../examples/inventory-change/) asks the same question of a change to working code: stock
+reservations with expiry, in 8 tasks, 6 of which edit an existing file. Each task's test step also runs the 4 regression
+test files of the starting code, so breaking existing behaviour fails the task. Bar, arms, retries and records are the
+same as above. No runs with a model yet.
+
+```bash
+node examples/inventory-crud/bench.mjs --fixture inventory-change               # arm A
+node examples/inventory-crud/bench.mjs --fixture inventory-change --arm tools   # arm B
+```
+
 ## What a result does not show
 
 Ten runs on one small service say nothing about other languages, multi-service changes or larger code bases, and arm B
@@ -113,5 +125,5 @@ is not a comparison with GitHub Spec Kit or OpenSpec.
 ## Open
 
 - [ ] A person reviews the tests.
-- [ ] A second benchmark that changes existing code across several files.
+- [ ] Run the second fixture, after a person reviews its tests.
 - [ ] The same benchmark with another small model.
