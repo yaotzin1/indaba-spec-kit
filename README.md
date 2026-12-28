@@ -65,6 +65,7 @@ Existing 2025–2026 specification tools each solve one problem while breaking d
 | [`scripts/check-specs.mjs`](scripts/check-specs.mjs) | Zero-dependency Node 22 validator: checks byte budgets, unresolved `[OPEN]` markers, `"N/A"` padding, invariant IDs, `DIGEST.md` freshness, and SHA-256 ratchet locks |
 | [`scripts/isk-packet.mjs`](scripts/isk-packet.mjs) | Compiles one task into a single-file task packet for a model without file tools |
 | [`docs/task-packet.md`](docs/task-packet.md) | The task packet contract: input, output, byte budgets, refusals, and model reply format |
+| [`examples/inventory-crud/`](examples/inventory-crud/) | The CRUD benchmark fixture and its runner ([`docs/benchmark.md`](docs/benchmark.md)) |
 | [`examples/orders-billing/`](examples/orders-billing/) | Complete two-microservice example (`orders` + `billing` + shared OpenAPI contract + active delta + ratchet lock + Indaba `workflow.ai.yml`) |
 
 ---

@@ -1,6 +1,6 @@
 # CRUD benchmark: task packets with a model without tools
 
-Status: draft. No runs yet, so this document reports no results. It applies the rules of
+Status: fixture ready in [`examples/inventory-crud/`](../examples/inventory-crud/). No benchmark runs yet, so this document reports no results. It applies the rules of
 [comparison.md §3](comparison.md#3-head-to-head-benchmark-protocol-no-invented-numbers) to one question.
 
 ## Question
@@ -33,11 +33,25 @@ of them starts the benchmark again.
 | T-05 | `src/application/update-item.mjs` | partial update, invalid rejected |
 | T-06 | `src/application/delete-item.mjs` | delete, not found |
 
-- **Tests:** written and reviewed by a person, before any run. The implementing model never writes them.
-- **Model:** exact model ID, provider and sampling settings. Use an API runner, because a command-line agent may load
-  its own instruction files.
+- **Tests:** reviewed by a person before any run. The implementing model never writes them.
+- **Signatures:** fixed in the change's `api-surface.md`, which every packet includes.
+- **Model:** Claude Code with `haiku` by default; record the exact model ID. A command-line agent may also load its own
+  instruction files (such as a `CLAUDE.md`), so move them aside or record them.
 - **Retries:** `max_retries: 2` per task. A failed test retries the packet step, so the packet is compiled again.
 - **Indaba:** the commit used. `write_file` must be part of it.
+
+## Running it
+
+With Indaba built from `main` in a folder beside this repository, and `claude` signed in:
+
+```bash
+node examples/inventory-crud/bench.mjs --runs 1                 # one trial run
+node examples/inventory-crud/bench.mjs                          # arm A, 10 runs
+node examples/inventory-crud/bench.mjs --arm tools              # arm B, 10 runs
+```
+
+Each run is a fresh copy in its own git repository under `~/isk-bench/`, with `results.json` and one log per run. In arm
+B the agent can open the tests, although its goal tells it not to; check the logs for it.
 
 ## Arms
 
@@ -67,5 +81,5 @@ is not a comparison with GitHub Spec Kit or OpenSpec.
 
 ## Open
 
-- [ ] Which small model?
+- [ ] Has a person reviewed the tests?
 - [ ] Is arm B needed for the first round?
