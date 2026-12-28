@@ -58,6 +58,9 @@ refused. This is weaker than `| ` prefixing; the write is still limited to one p
 - `code` (`reads` and the current target): 16384.
 - `spec` (the rest of the prompt): 4096, or up to 16384 when the change sets `max_packet_bytes` and `max_packet_reason`.
 
+The two budgets are counted separately. The 4,096-byte limit of INV-ISK-01 applies to `spec`, not to the source code in
+`code`, so a whole prompt may be larger than 4 KB and still be within budget.
+
 Exceeding a budget is an error with a per-section breakdown. Nothing is cut.
 
 ## 4. The compiler refuses (exit 1, no packet) when
