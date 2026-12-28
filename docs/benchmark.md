@@ -110,12 +110,30 @@ Limits of this round:
 [`examples/inventory-change/`](../examples/inventory-change/) asks the same question of a change to working code: stock
 reservations with expiry, in 8 tasks, 6 of which edit an existing file. Each task's test step also runs the 4 regression
 test files of the starting code, so breaking existing behaviour fails the task. Bar, arms, retries and records are the
-same as above. No runs with a model yet.
+same as above. Results are below.
 
 ```bash
 node examples/inventory-crud/bench.mjs --fixture inventory-change               # arm A
 node examples/inventory-crud/bench.mjs --fixture inventory-change --arm tools   # arm B
 ```
+
+### Results (2026-12-28)
+
+Claude Code with the `haiku` alias on Windows, fixture as of `f27dcba`.
+
+| 10 runs per arm | A: packet, no tools | B: tools |
+| :--- | ---: | ---: |
+| Runs passed | 10/10 | 10/10 |
+| Runs that needed a retry | 1 | 3 |
+| Escaped regressions | 0 | 0 |
+| Reported cost, 10 runs (USD) | 0.113 | 0.565 |
+| Average time per run | 67 s | 161 s |
+
+Arm A cost about one fifth as much as arm B and was about 2.4 times as fast, with the same pass rate. One earlier trial
+of arm A also passed and is not counted.
+
+The limits of the first round apply here too: neither arm failed a run, the exact model ID was not recorded, the tests
+in arm B were readable, and no person's review of the spec and tests is recorded. Token counts were not recorded.
 
 ## Third benchmark: what links save
 
@@ -153,5 +171,6 @@ is not a comparison with GitHub Spec Kit or OpenSpec.
 ## Open
 
 - [ ] A person reviews the tests.
-- [ ] Run the second fixture, after a person reviews its tests.
+- [ ] A change hard enough that some runs fail.
+- [ ] Run the links benchmark.
 - [ ] The same benchmark with another small model.

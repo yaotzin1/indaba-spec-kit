@@ -20,10 +20,16 @@ the model's own report. One model may plan and review while another implements, 
 it. Indaba can run such a workflow, and its `write_file` step can hand a compiled task packet to a model that has no
 tools. That step needs an Indaba version that includes it.
 
-**First measurement (2026-12-28):** on a small new CRUD service, Claude Code with `haiku` passed 10 of 10 runs from task
-packets without tools, and 10 of 10 with tools. The packet runs cost about one sixth as much (reported cost) and took
-less than half the time. It says nothing about quality or about changing existing code; see the
-[numbers and limits](docs/benchmark.md#results-first-round-2026-12-28).
+**First measurements (2026-12-28):** Claude Code with `haiku`, 10 runs per arm, task packets without tools against the
+same model with tools:
+
+| Task | Passed, packets / tools | Packet cost | Packet speed |
+| :--- | ---: | ---: | ---: |
+| [New small CRUD service](docs/benchmark.md#results-first-round-2026-12-28) | 10/10 / 10/10 | about 1/6 | about 2.2x |
+| [Change to existing code](docs/benchmark.md#results-2026-12-28) | 10/10 / 10/10 | about 1/5 | about 2.4x |
+
+Cost is what Claude Code reported. Both tasks are small and no run failed in either arm, so this says nothing about
+which gives better quality.
 
 ## Links instead of searching
 
