@@ -73,6 +73,7 @@ Existing 2025–2026 specification tools each solve one problem while breaking d
 | [`docs/task-packet.md`](docs/task-packet.md) | The task packet contract: input, output, byte budgets, refusals, and model reply format |
 | [`examples/inventory-crud/`](examples/inventory-crud/) | The CRUD benchmark fixture and its runner ([`docs/benchmark.md`](docs/benchmark.md)) |
 | [`examples/inventory-change/`](examples/inventory-change/) | The second benchmark fixture: a change to existing code |
+| [`examples/links-benchmark/`](examples/links-benchmark/) | Measures what named files save on a real change to Indaba |
 | [`examples/orders-billing/`](examples/orders-billing/) | Complete two-microservice example (`orders` + `billing` + shared OpenAPI contract + active delta + ratchet lock + Indaba `workflow.ai.yml`) |
 
 ---
