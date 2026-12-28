@@ -43,7 +43,7 @@ Existing 2025–2026 specification tools each solve one problem while breaking d
 
 ## Four Core Ideas
 
-1. **Funnel Context Down (`< 4 KB` Task Packets, `< 1 KB` Digests):** Discovery notes and rejected alternatives stay on disk for humans. Coding and testing agents receive a compiled packet (`<= 4,096` UTF-8 bytes) holding only the local service boundary card, touched wire-contract operations, path-matched invariants, and one task's acceptance criteria.
+1. **Funnel Context Down (`< 4 KB` Task Packets, `< 1 KB` Digests):** Discovery notes and rejected alternatives stay on disk for humans. Coding and testing agents receive a compiled packet (`<= 4,096` UTF-8 bytes) holding only the local service boundary card, touched wire-contract operations, path-matched invariants, and one task's acceptance criteria. A packet for a model without file tools also carries source code, under a [separate 16,384-byte budget](docs/task-packet.md#3-budgets-utf-8-bytes-not-estimated-tokens).
 2. **Size the Spec to the Change (`bugfix`, `delta`, `contract`, `feature`):** A five-line bug fix writes one 400-byte `bugfix.md` paired with a `fails-first` test gate instead of seven padded Markdown files.
 3. **Ratchet Past Features at Zero Prompt Tokens (`.isk/ratchet.lock.json`):** Every shipped requirement maps to its own test file (`tests/specs/<REQ-ID>.test.*`). Existing requirement tests, test runner configs, fixtures, snapshots, and gate scripts are locked by SHA-256 hash: agents may add new test files, while editing or deleting a locked file fails immediately unless an operator explicitly approves a `SUPERSEDES` waiver. Past features cost **zero prompt tokens** until an agent breaks one.
 4. **Enforce Microservice & Clean-Architecture Topology (`.isk/topology.yml`):** Services declare internal layers (`domain` → `app` → `infra`), owned paths, and explicit wire contracts (`OpenAPI`, `Protobuf`, `AsyncAPI`, `JSON Schema`), working in a monorepo first and extending cleanly to multi-repository pinned contract snapshots.
@@ -59,13 +59,15 @@ Existing 2025–2026 specification tools each solve one problem while breaking d
 | [`templates/`](templates/) | Copy-ready, zero-padding templates for `topology.yml`, `SPEC.md`, `bugfix.md`, `delta.md`, `contract-delta.md`, and `feature/` |
 | [`.agents/skills/`](.agents/skills/) | Compact (`< 1.5 KB`) on-demand agent skills (`isk_author`, `isk_implement`) for Claude Code, Antigravity, Gemini CLI, Codex, and Cursor |
 | [`scripts/check-specs.mjs`](scripts/check-specs.mjs) | Zero-dependency Node 22 validator: checks byte budgets, unresolved `[OPEN]` markers, `"N/A"` padding, invariant IDs, `DIGEST.md` freshness, and SHA-256 ratchet locks |
+| [`scripts/isk-packet.mjs`](scripts/isk-packet.mjs) | Compiles one task into a single-file task packet for a model without file tools |
+| [`docs/task-packet.md`](docs/task-packet.md) | The task packet contract: input, output, byte budgets, refusals, and model reply format |
 | [`examples/orders-billing/`](examples/orders-billing/) | Complete two-microservice example (`orders` + `billing` + shared OpenAPI contract + active delta + ratchet lock + Indaba `workflow.ai.yml`) |
 
 ---
 
 ## Quick Start (Zero Installation)
 
-1. Copy [`templates/topology.yml`](templates/topology.yml) to `.isk/topology.yml` in your repository andcopy [`scripts/check-specs.mjs`](scripts/check-specs.mjs) into `scripts/`.
+1. Copy [`templates/topology.yml`](templates/topology.yml) to `.isk/topology.yml` in your repository and copy [`scripts/check-specs.mjs`](scripts/check-specs.mjs) into `scripts/`.
 2. Create `SPEC.md` in each service (from [`templates/service-SPEC.md`](templates/service-SPEC.md)) and generate its `< 1 KB` `DIGEST.md` and initial `.isk/ratchet.lock.json`:
    ```bash
    node scripts/check-specs.mjs . --sync-digests --update-ratchet
