@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/isk-logo.svg" alt="Indaba Spec Kit" width="480">
+</p>
+
 # Indaba Spec Kit
 
 **Indaba Spec Kit** is an open, package-free specification standard and reference toolkit for AI-assisted software engineering. It keeps agent context small ($O(1\text{ service})$), prevents AI coding agents from silently erasing earlier features across hundreds of iterations, and enforces clean microservice and layer boundaries across any programming language.
