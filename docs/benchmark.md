@@ -117,6 +117,34 @@ node examples/inventory-crud/bench.mjs --fixture inventory-change               
 node examples/inventory-crud/bench.mjs --fixture inventory-change --arm tools   # arm B
 ```
 
+## Third benchmark: what links save
+
+[`examples/links-benchmark/`](../examples/links-benchmark/) asks a different question: does naming the files and
+earlier specs of a change make a model with tools cheaper, without lowering its pass rate? It replays a real change,
+Indaba PR #285 (4 source files in 4 packages), on the commit before it. No runs with a model yet.
+
+| Arm | Prompt |
+| :--- | :--- |
+| `links` | [`task.md`](../examples/links-benchmark/task.md) and [`links.md`](../examples/links-benchmark/links.md) |
+| `search` | `task.md` only |
+
+Both arms use Claude Code with `Read`, `Glob`, `Grep`, `Edit` and `Write`, and no shell. A run passes when the tests of
+PR #285, which the agent never sees, pass and the repository type-checks. Only the agent's changes under
+`packages/*/src` are judged. Recorded per run: pass, time, reported cost, tokens, turns, files read, searches, calls
+before the first edit, the exact model ID and any path used outside the copy.
+
+```bash
+node examples/links-benchmark/bench.mjs --check     # no model: the tests fail without the change and pass with it
+node examples/links-benchmark/bench.mjs --runs 1    # one trial of each arm
+node examples/links-benchmark/bench.mjs             # 10 runs of each arm
+```
+
+Limits, fixed in advance:
+
+- The links are taken from the real change, so they are the best an index could give, not what one would give.
+- It is one change in one repository. The repository's own `AGENTS.md` and `CLAUDE.md` are present in both arms.
+- The task text was written from the change's spec by an AI agent, and needs a person's review.
+
 ## What a result does not show
 
 Ten runs on one small service say nothing about other languages, multi-service changes or larger code bases, and arm B
