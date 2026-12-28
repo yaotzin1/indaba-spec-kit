@@ -1,6 +1,7 @@
 # CRUD benchmark: task packets with a model without tools
 
-Status: fixture ready in [`examples/inventory-crud/`](../examples/inventory-crud/). No benchmark runs yet, so this document reports no results. It applies the rules of
+Status: first round run on 2026-12-28; both arms met the bar (see [Results](#results-first-round-2026-12-28)). It
+applies the rules of
 [comparison.md §3](comparison.md#3-head-to-head-benchmark-protocol-no-invented-numbers) to one question.
 
 ## Question
@@ -74,6 +75,36 @@ calls, record that and report A alone.
 
 A run stopped by a provider or network error is repeated and listed as such. No other run is dropped.
 
+## Results (first round, 2026-12-28)
+
+Commit `da07791`, Indaba `6ad3b2d`, Claude Code with the `haiku` alias, Node 22.20.0 on Windows.
+
+| 10 runs per arm | A: packet, no tools | B: tools |
+| :--- | ---: | ---: |
+| Runs passed | 10/10 | 10/10 |
+| Runs that needed a retry | 2 | 1 |
+| Escaped regressions | 0 | 0 |
+| Reply-format failures | not summarised | 0 |
+| Reported cost, 10 runs (USD) | 0.049 | 0.310 |
+| Average time per run | 35 s | 76 s |
+
+On this task, arm A cost about one sixth as much as arm B and took less than half the time, with the same pass rate.
+
+The numbers come from `results.json` as written by `bench.mjs`; the raw files are not committed. Cost is what Claude
+Code reported, and token counts were not recorded. Packets for a first attempt held 2,240 to 2,291 spec bytes and no
+code.
+
+Outside the two batches of 10, one trial run and a further arm A batch (3 results when read) all passed. They are not
+counted above.
+
+Limits of this round:
+
+- Neither arm failed a run, so the task does not separate them on quality.
+- The exact model ID behind `haiku` was not recorded.
+- The tests and reference signatures were written by an AI agent, and no review by a person is recorded.
+- In arm B the tests were readable. The logs were not checked for whether the agent read them.
+- The user-level `~/.claude/CLAUDE.md` did not exist. Other Claude Code settings were not recorded.
+
 ## What a result does not show
 
 Ten runs on one small service say nothing about other languages, multi-service changes or larger code bases, and arm B
@@ -81,5 +112,6 @@ is not a comparison with GitHub Spec Kit or OpenSpec.
 
 ## Open
 
-- [ ] Has a person reviewed the tests?
-- [ ] Is arm B needed for the first round?
+- [ ] A person reviews the tests.
+- [ ] A second benchmark that changes existing code across several files.
+- [ ] The same benchmark with another small model.
