@@ -20,6 +20,11 @@ the model's own report. One model may plan and review while another implements, 
 it. Indaba can run such a workflow, and its `write_file` step can hand a compiled task packet to a model that has no
 tools. That step needs an Indaba version that includes it.
 
+**First measurement (2026-12-28):** on a small new CRUD service, Claude Code with `haiku` passed 10 of 10 runs from task
+packets without tools, and 10 of 10 with tools. The packet runs cost about one sixth as much (reported cost) and took
+less than half the time. It says nothing about quality or about changing existing code; see the
+[numbers and limits](docs/benchmark.md#results-first-round-2026-12-28).
+
 ## Links instead of searching
 
 A strong model with tools still reads the repository. It reads less of it when a change already names what it touches:
@@ -29,8 +34,9 @@ the files, the rules (`INV-*`) and the earlier changes they come from. The model
 - **Planned, not built yet:** an archive of finished changes and an index that answers, for a file or a rule, which
   changes shaped it. It is to be generated from the archive and git, because a stale link sends a model to the wrong
   place.
-- **Not measured yet:** how much time or how many tokens the links save. Compare the same task with and without them,
-  and check that the tests pass in both.
+- **Not measured yet:** how much time or how many tokens the links save. The [first benchmark](docs/benchmark.md)
+  compared task packets with a model with tools, and both were told where to look. Compare the same task with and
+  without the links, and check that the tests pass in both.
 
 ## Why Another Spec Mechanism?
 
