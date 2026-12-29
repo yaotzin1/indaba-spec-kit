@@ -144,6 +144,7 @@ Indaba PR #285 (4 source files in 4 packages), on the commit before it. Results 
 | Arm | Prompt |
 | :--- | :--- |
 | `links` | [`task.md`](../examples/links-benchmark/task.md) and [`links.md`](../examples/links-benchmark/links.md) |
+| `files` | `task.md` and [`files.md`](../examples/links-benchmark/files.md): the 4 files, no earlier specs |
 | `search` | `task.md` only |
 
 Both arms use Claude Code with `Read`, `Glob`, `Grep`, `Edit` and `Write`, and no shell. A run passes when the tests of
@@ -154,7 +155,7 @@ before the first edit, the exact model ID and any path used outside the copy.
 ```bash
 node examples/links-benchmark/bench.mjs --check     # no model: the tests fail without the change and pass with it
 node examples/links-benchmark/bench.mjs --runs 1    # one trial of each arm
-node examples/links-benchmark/bench.mjs             # 10 runs of each arm
+node examples/links-benchmark/bench.mjs             # 10 runs of each of the 3 arms
 ```
 
 Limits, fixed in advance:
@@ -197,5 +198,5 @@ is not a comparison with GitHub Spec Kit or OpenSpec.
 
 - [ ] A person reviews the tests.
 - [ ] A change hard enough that some runs fail.
-- [ ] Links with file names only, without the earlier specs.
+- [ ] Run the `files` arm (added after the first links results, so run all 3 arms together).
 - [ ] The same benchmark with another small model.
