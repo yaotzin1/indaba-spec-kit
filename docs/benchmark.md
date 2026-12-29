@@ -139,7 +139,7 @@ in arm B were readable, and no person's review of the spec and tests is recorded
 
 [`examples/links-benchmark/`](../examples/links-benchmark/) asks a different question: does naming the files and
 earlier specs of a change make a model with tools cheaper, without lowering its pass rate? It replays a real change,
-Indaba PR #285 (4 source files in 4 packages), on the commit before it. No runs with a model yet.
+Indaba PR #285 (4 source files in 4 packages), on the commit before it. Results are below.
 
 | Arm | Prompt |
 | :--- | :--- |
@@ -163,6 +163,31 @@ Limits, fixed in advance:
 - It is one change in one repository. The repository's own `AGENTS.md` and `CLAUDE.md` are present in both arms.
 - The task text was written from the change's spec by an AI agent, and needs a person's review.
 
+### Results (2026-12-29)
+
+Claude Code with the `haiku` alias on Windows, 10 runs per arm.
+
+| Mean per run unless stated | `links` | `search` |
+| :--- | ---: | ---: |
+| Runs passed (of 10) | 5 | 5 |
+| Failed on behaviour tests (of 10) | 3 | 3 |
+| Failed on types only (of 10) | 2 | 2 |
+| Reported cost (USD) | 0.055 | 0.030 |
+| Time | 82 s | 86 s |
+| Files read | 9.1 | 7.7 |
+| Searches | 4.3 | 9.0 |
+| Cache write tokens | 96,400 | 64,800 |
+| Cache read tokens | 1,030,000 | 797,000 |
+| Output tokens | 18,300 | 18,700 |
+
+Naming the files and specs halved the searching and saved nothing: the pass rate and time were about the same, and cost
+was 1.8 times as high. The extra was input, not output. Nine `links` runs read paths containing `specs` and no `search`
+run did, which points to the two linked specs as the cause. That was not tested by running the file names alone.
+
+An earlier trial (1 run per arm: `links` passed, `search` failed on types) is not counted. The numbers were copied from
+the runner's output; `results.json` is not committed. The model ID it records was not copied here. No person's review of
+`task.md` and `links.md` is recorded.
+
 ## What a result does not show
 
 Ten runs on one small service say nothing about other languages, multi-service changes or larger code bases, and arm B
@@ -172,5 +197,5 @@ is not a comparison with GitHub Spec Kit or OpenSpec.
 
 - [ ] A person reviews the tests.
 - [ ] A change hard enough that some runs fail.
-- [ ] Run the links benchmark.
+- [ ] Links with file names only, without the earlier specs.
 - [ ] The same benchmark with another small model.
