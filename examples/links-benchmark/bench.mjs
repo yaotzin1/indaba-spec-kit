@@ -15,6 +15,7 @@ const { values: opts } = parseArgs({
     model: { type: 'string', default: 'haiku' },
     out: { type: 'string', default: path.join(os.homedir(), 'isk-bench') },
     check: { type: 'boolean', default: false },
+    arms: { type: 'string', default: 'links,files,search' },
   },
 });
 
@@ -37,9 +38,12 @@ const fail = (message) => {
   console.error(message);
   process.exit(2);
 };
+// What each arm appends to the task: the files and earlier specs, the files only, or nothing.
+const APPENDIX = { links: 'links.md', files: 'files.md', search: null };
+const arms = opts.arms.split(',');
 const runs = Number(opts.runs);
-if (!Number.isInteger(runs) || runs < 1 || !/^[\w.:-]+$/.test(opts.model)) {
-  fail('Usage: node bench.mjs [--check] [--runs N] [--model ID] [--indaba DIR] [--out DIR]');
+if (!arms.every((arm) => Object.hasOwn(APPENDIX, arm)) || new Set(arms).size !== arms.length || !Number.isInteger(runs) || runs < 1 || !/^[\w.:-]+$/.test(opts.model)) {
+  fail('Usage: node bench.mjs [--check] [--arms links,files,search] [--runs N] [--model ID] [--indaba DIR] [--out DIR]');
 }
 
 function sh(command, args, options = {}) {
@@ -124,7 +128,9 @@ if (opts.check) {
 }
 
 const task = fs.readFileSync(path.join(here, 'task.md'), 'utf8');
-const links = fs.readFileSync(path.join(here, 'links.md'), 'utf8');
+const prompts = Object.fromEntries(
+  arms.map((arm) => [arm, APPENDIX[arm] ? `${task}\n${fs.readFileSync(path.join(here, APPENDIX[arm]), 'utf8')}` : task]),
+);
 
 function agent(dir, prompt) {
   const started = Date.now();
@@ -175,12 +181,13 @@ const meta = { benchmark: 'links', solution: SOLUTION, model: opts.model, specKi
 const results = [];
 
 for (let n = 1; n <= runs; n += 1) {
-  // Alternate which arm goes first, so a change over time does not favour one.
-  for (const arm of n % 2 === 1 ? ['links', 'search'] : ['search', 'links']) {
+  // Each run starts with the next arm, so a change over time does not favour one.
+  const first = (n - 1) % arms.length;
+  for (const arm of [...arms.slice(first), ...arms.slice(0, first)]) {
     const name = `run-${String(n).padStart(2, '0')}-${arm}`;
     const dir = path.join(root, name);
     snapshot(dir);
-    const { log, record } = agent(dir, arm === 'links' ? `${task}\n${links}` : task);
+    const { log, record } = agent(dir, prompts[arm]);
     fs.writeFileSync(path.join(root, `${name}.jsonl`), log);
     git(dir, 'add', '-A');
     const changed = git(dir, 'diff', '--cached', '--name-only', '--no-renames').split('\n').filter(Boolean);
@@ -205,7 +212,7 @@ for (let n = 1; n <= runs; n += 1) {
 
 const mean = (rows, key) => rows.reduce((sum, r) => sum + (r[key] ?? 0), 0) / rows.length;
 console.log('');
-for (const arm of ['links', 'search']) {
+for (const arm of arms) {
   const rows = results.filter((r) => r.arm === arm);
   console.log(
     `${arm.padEnd(6)} passed ${rows.filter((r) => r.passed).length}/${rows.length}, mean $${mean(rows, 'costUsd').toFixed(4)}, ` +
