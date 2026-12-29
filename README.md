@@ -33,16 +33,17 @@ which gives better quality.
 
 ## Links instead of searching
 
-A strong model with tools still reads the repository. It reads less of it when a change already names what it touches:
-the files, the rules (`INV-*`) and the earlier changes they come from. The model starts there instead of searching.
+A strong model with tools still reads the repository. A change that names what it touches (the files, the rules
+(`INV-*`) and the earlier changes they come from) lets the model start there instead of searching. That does not by
+itself make it read less or cost less.
 
 - **Today:** a change records its services and the paths it touches, and `supersedes` names what it replaces.
 - **Planned, not built yet:** an archive of finished changes and an index that answers, for a file or a rule, which
   changes shaped it. It is to be generated from the archive and git, because a stale link sends a model to the wrong
   place.
-- **Not measured yet:** how much time or how many tokens the links save. The [first benchmark](docs/benchmark.md)
-  compared task packets with a model with tools, and both were told where to look. Compare the same task with and
-  without the links, and check that the tests pass in both.
+- **Measured once (2026-12-29):** on a small change with `haiku`, naming 4 files and 2 earlier specs halved the searches
+  but did not raise the pass rate (5/10 both ways), and runs cost about 1.8 times as much. See
+  [the numbers and limits](docs/benchmark.md#third-benchmark-what-links-save). Link only what the change needs.
 
 ## Why Another Spec Mechanism?
 
