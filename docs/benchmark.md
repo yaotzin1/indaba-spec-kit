@@ -144,9 +144,10 @@ Indaba PR #285 (4 source files in 4 packages), on the commit before it. Results 
 | Arm | Prompt |
 | :--- | :--- |
 | `links` | [`task.md`](../examples/links-benchmark/task.md) and [`links.md`](../examples/links-benchmark/links.md) |
+| `names` | `task.md` and the file list of `links.md`, without the earlier specs |
 | `search` | `task.md` only |
 
-Both arms use Claude Code with `Read`, `Glob`, `Grep`, `Edit` and `Write`, and no shell. A run passes when the tests of
+All arms use Claude Code with `Read`, `Glob`, `Grep`, `Edit` and `Write`, and no shell. A run passes when the tests of
 PR #285, which the agent never sees, pass and the repository type-checks. Only the agent's changes under
 `packages/*/src` are judged. Recorded per run: pass, time, reported cost, tokens, turns, files read, searches, calls
 before the first edit, the exact model ID and any path used outside the copy.
@@ -162,6 +163,9 @@ Limits, fixed in advance:
 - The links are taken from the real change, so they are the best an index could give, not what one would give.
 - It is one change in one repository. The repository's own `AGENTS.md` and `CLAUDE.md` are present in both arms.
 - The task text was written from the change's spec by an AI agent, and needs a person's review.
+
+The `names` arm was added after the results below, to test what they suggest. It has not been run. A run now covers
+all three arms, so compare the arms of one run and not an arm with a number from an earlier day.
 
 ### Results (2026-12-29)
 
