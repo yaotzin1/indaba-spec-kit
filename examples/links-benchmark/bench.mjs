@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Measures what links save (docs/benchmark.md): the same real change to Indaba, with and without the files named.
+// Measures what links save (docs/benchmark.md): the same real change to Indaba, with the files and earlier specs named,
+// with the files alone, and with neither.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -125,6 +126,10 @@ if (opts.check) {
 
 const task = fs.readFileSync(path.join(here, 'task.md'), 'utf8');
 const links = fs.readFileSync(path.join(here, 'links.md'), 'utf8');
+const [names, specs] = links.split('Earlier changes these come from:');
+if (specs === undefined) fail('links.md no longer lists the earlier changes, so the "names" arm cannot be built from it.');
+const PROMPTS = { links: `${task}\n${links}`, names: `${task}\n${names.trimEnd()}\n`, search: task };
+const ARMS = Object.keys(PROMPTS);
 
 function agent(dir, prompt) {
   const started = Date.now();
@@ -175,12 +180,13 @@ const meta = { benchmark: 'links', solution: SOLUTION, model: opts.model, specKi
 const results = [];
 
 for (let n = 1; n <= runs; n += 1) {
-  // Alternate which arm goes first, so a change over time does not favour one.
-  for (const arm of n % 2 === 1 ? ['links', 'search'] : ['search', 'links']) {
+  // Rotate which arm goes first, so a change over time does not favour one.
+  const first = (n - 1) % ARMS.length;
+  for (const arm of [...ARMS.slice(first), ...ARMS.slice(0, first)]) {
     const name = `run-${String(n).padStart(2, '0')}-${arm}`;
     const dir = path.join(root, name);
     snapshot(dir);
-    const { log, record } = agent(dir, arm === 'links' ? `${task}\n${links}` : task);
+    const { log, record } = agent(dir, PROMPTS[arm]);
     fs.writeFileSync(path.join(root, `${name}.jsonl`), log);
     git(dir, 'add', '-A');
     const changed = git(dir, 'diff', '--cached', '--name-only', '--no-renames').split('\n').filter(Boolean);
@@ -205,7 +211,7 @@ for (let n = 1; n <= runs; n += 1) {
 
 const mean = (rows, key) => rows.reduce((sum, r) => sum + (r[key] ?? 0), 0) / rows.length;
 console.log('');
-for (const arm of ['links', 'search']) {
+for (const arm of ARMS) {
   const rows = results.filter((r) => r.arm === arm);
   console.log(
     `${arm.padEnd(6)} passed ${rows.filter((r) => r.passed).length}/${rows.length}, mean $${mean(rows, 'costUsd').toFixed(4)}, ` +
